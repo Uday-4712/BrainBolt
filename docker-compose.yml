@@ -1,0 +1,62 @@
+# BrainBolt Quiz - Docker Compose
+# App + Redis with resource limits for assignment reporting.
+# Usage: docker compose up -d && docker compose run --rm app node scripts/seed-questions.js
+
+services:
+  app:
+    build: .
+    image: brainbolt-quiz:latest
+    container_name: brainbolt-app
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      REDIS_URL: redis://redis:6379
+      REDIS_ENABLED: "true"
+      DATABASE_PATH: /app/data/brainbolt.db
+    volumes:
+      - quiz-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Resource limits (used for load report)
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/health', (r) => { let d = ''; r.on('data', c => d += c); r.on('end', () => process.exit(r.statusCode === 200 ? 0 : 1)); }).on('error', () => process.exit(1));"]
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: brainbolt-redis
+    command: redis-server --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru
+    # No exposed port required if only app talks to Redis (internal network)
+    expose:
+      - "6379"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+        reservations:
+          cpus: "0.1"
+          memory: 32M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 3
+      start_period: 3s
+
+volumes:
+  quiz-data:

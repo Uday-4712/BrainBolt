@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+*.md
+.env
+.env.*
+data/*.db
+.DS_Store
+*.log
+coverage
+.nyc_output
+.cursor
+INTERVIEW_QUESTIONS.md
+LEADERBOARD_CURLS.md
+docs/LOAD_REPORT*.md
